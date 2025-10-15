@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaLink - On-Demand Water Delivery</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc; /* Light background */
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #3b82f6; /* Blue */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e5e7eb; /* Light gray */
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'aqua-primary': '#0D47A1', /* Dark Blue for branding */
+                        'aqua-accent': '#29B6F6', /* Light Blue for CTAs */
+                        'aqua-light': '#E3F2FD', /* Very light blue background */
+                    }
+                }
+            }
+        }
+
+        // Global state for simplicity in this single-file demo
+        let isAuthenticated = false;
+        let isVendor = false;
+
+        /**
+         * Toggles the visibility of the primary content vs. a mock dashboard.
+         * @param {string} role - 'customer', 'vendor', or 'admin'
+         */
+        function toggleDashboard(role) {
+            const mainContent = document.getElementById('main-content');
+            const dashboard = document.getElementById('dashboard-view');
+            const dashboardTitle = document.getElementById('dashboard-title');
+            const dashboardContent = document.getElementById('dashboard-content');
+            const navLinks = document.querySelectorAll('nav a');
+            const heroSection = document.getElementById('hero-section');
+
+            // Hide main sections
+            heroSection.classList.add('hidden');
+            mainContent.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+
+            // Clear active state and set new active state
+            navLinks.forEach(link => link.classList.remove('font-bold', 'text-aqua-accent', 'border-b-2', 'border-aqua-accent'));
+            document.getElementById(`nav-${role}`).classList.add('font-bold', 'text-aqua-accent', 'border-b-2', 'border-aqua-accent');
+
+            // Update dashboard content based on role
+            switch (role) {
+                case 'customer':
+                    dashboardTitle.textContent = 'Customer Dashboard: Active Orders';
+                    dashboardContent.innerHTML = `
+                        <div class="p-6 bg-white rounded-lg shadow-md border border-aqua-light">
+                            <h3 class="text-xl font-semibold text-aqua-primary mb-4">Tracking ID: ALK-78392</h3>
+                            <div id="status-tracker" class="flex justify-between items-center text-sm mb-4">
+                                <div class="text-green-600 font-medium">✅ Confirmed</div>
+                                <div class="text-yellow-600 font-medium">🚚 Out for Delivery</div>
+                                <div class="text-gray-500">📍 Near You (ETA 12 min)</div>
+                                <div class="text-gray-400">📦 Delivered</div>
+                            </div>
+                            <div class="h-4 bg-aqua-light rounded-full mb-4">
+                                <div class="w-3/4 h-full bg-aqua-accent rounded-full transition-all duration-1000"></div>
+                            </div>
+                            <p class="text-gray-600">Your order from **Hydro Station 101** is on its way. **Driver: Mark T.**</p>
+                            <button class="mt-4 px-4 py-2 bg-aqua-primary text-white text-sm rounded-lg hover:bg-blue-700 transition">View Map Tracking</button>
+                        </div>
+                        <div class="p-6 bg-white rounded-lg shadow-md mt-6">
+                            <h3 class="text-xl font-semibold text-aqua-primary mb-3">Order History</h3>
+                            <ul class="space-y-3 text-gray-700">
+                                <li class="flex justify-between border-b pb-2"><span>Order ALK-77112</span> <span class="text-green-600">Delivered on 2025-10-10</span></li>
+                                <li class="flex justify-between border-b pb-2"><span>Order ALK-76540</span> <span class="text-green-600">Delivered on 2025-10-03</span></li>
+                            </ul>
+                        </div>
+                    `;
+                    break;
+                case 'vendor':
+                    dashboardTitle.textContent = 'Vendor Dashboard: Manage & Analyze';
+                    dashboardContent.innerHTML = `
+                        <div class="grid md:grid-cols-3 gap-6">
+                            <div class="p-6 bg-white rounded-lg shadow-xl border-l-4 border-yellow-500">
+                                <p class="text-sm text-gray-500">Pending Orders</p>
+                                <p class="text-3xl font-bold text-gray-800">5</p>
+                                <button class="mt-2 text-yellow-600 text-sm">View & Accept</button>
+                            </div>
+                            <div class="p-6 bg-white rounded-lg shadow-xl border-l-4 border-green-500">
+                                <p class="text-sm text-gray-500">Monthly Sales (Gross)</p>
+                                <p class="text-3xl font-bold text-gray-800">₱45,890</p>
+                                <p class="text-green-500 text-sm">↑ 12% vs last month</p>
+                            </div>
+                            <div class="p-6 bg-white rounded-lg shadow-xl border-l-4 border-blue-500">
+                                <p class="text-sm text-gray-500">Current Rating</p>
+                                <p class="text-3xl font-bold text-gray-800">4.7 / 5.0</p>
+                                <p class="text-blue-500 text-sm">78 Total Reviews</p>
+                            </div>
+                        </div>
+                        <div class="p-6 bg-white rounded-lg shadow-md mt-6">
+                            <h3 class="text-xl font-semibold text-aqua-primary mb-3">Inventory & Pricing</h3>
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Price (₱)</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stock</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr><td class="px-6 py-4 whitespace-nowrap">5-Gal Purified</td><td class="px-6 py-4 whitespace-nowrap">50.00</td><td class="px-6 py-4 whitespace-nowrap"><span class="text-green-600">In Stock</span></td></tr>
+                                    <tr><td class="px-6 py-4 whitespace-nowrap">1-Liter Alkaline (Case)</td><td class="px-6 py-4 whitespace-nowrap">280.00</td><td class="px-6 py-4 whitespace-nowrap"><span class="text-red-600">Low Stock</span></td></tr>
+                                </tbody>
+                            </table>
+                            <button class="mt-4 px-4 py-2 bg-aqua-accent text-white text-sm rounded-lg hover:bg-sky-500 transition">Update Inventory</button>
+                        </div>
+                    `;
+                    break;
+                case 'admin':
+                    dashboardTitle.textContent = 'Admin Console: System Oversight';
+                    dashboardContent.innerHTML = `
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="p-6 bg-white rounded-lg shadow-xl border-l-4 border-purple-500">
+                                <p class="text-sm text-gray-500">Total Registered Users</p>
+                                <p class="text-3xl font-bold text-gray-800">12,500+</p>
+                                <p class="text-purple-500 text-sm">150 New this week</p>
+                            </div>
+                            <div class="p-6 bg-white rounded-lg shadow-xl border-l-4 border-teal-500">
+                                <p class="text-sm text-gray-500">Total Commissions (YTD)</p>
+                                <p class="text-3xl font-bold text-gray-800">₱1.2 Million</p>
+                                <p class="text-teal-500 text-sm">3% YOY Growth</p>
+                            </div>
+                        </div>
+                        <div class="p-6 bg-white rounded-lg shadow-md mt-6">
+                            <h3 class="text-xl font-semibold text-aqua-primary mb-3">Pending Disputes / Reports</h3>
+                            <ul class="space-y-3 text-gray-700">
+                                <li class="flex justify-between items-center border-b pb-2"><span>Dispute #0012: Late Delivery Claim</span> <span class="px-3 py-1 bg-red-100 text-red-700 text-xs font-medium rounded-full">High Priority</span></li>
+                                <li class="flex justify-between items-center border-b pb-2"><span>Vendor #V451: Pricing Policy Review</span> <span class="px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-medium rounded-full">Medium Priority</span></li>
+                            </ul>
+                            <button class="mt-4 px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition">Go to Resolution Center</button>
+                        </div>
+                    `;
+                    break;
+                default:
+                    // Fallback to main landing view
+                    mainContent.classList.remove('hidden');
+                    dashboard.classList.add('hidden');
+                    heroSection.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Simulates the authentication flow and shows the main page content.
+         */
+        function handleLogin() {
+            // In a real app, this would perform Firebase Auth logic.
+            isAuthenticated = true;
+            isVendor = (document.getElementById('login-role').value === 'vendor');
+
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('login-button').classList.add('hidden');
+            document.getElementById('user-menu').classList.remove('hidden');
+
+            // Show customer dashboard after login if not vendor
+            if (!isVendor) {
+                toggleDashboard('customer');
+            } else {
+                toggleDashboard('vendor');
+            }
+        }
+
+        /**
+         * Shows the login/signup modal.
+         */
+        function showAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        /**
+         * Closes the login/signup modal.
+         */
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+
+        /**
+         * Toggles between Login and Signup forms in the modal.
+         */
+        function toggleAuthForm(isLogin) {
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+            const loginToggle = document.getElementById('toggle-login');
+            const signupToggle = document.getElementById('toggle-signup');
+
+            if (isLogin) {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                loginToggle.classList.add('bg-gray-200');
+                signupToggle.classList.remove('bg-gray-200');
+                document.getElementById('auth-title').textContent = 'Welcome Back to AquaLink';
+            } else {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                loginToggle.classList.remove('bg-gray-200');
+                signupToggle.classList.add('bg-gray-200');
+                document.getElementById('auth-title').textContent = 'Join AquaLink Today!';
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen">
+
+    <!-- Header & Navigation -->
+    <header class="sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <a href="#" onclick="toggleDashboard('home')" class="text-2xl font-black tracking-wider text-aqua-primary flex items-center">
+                    <svg class="w-8 h-8 mr-2 text-aqua-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    AquaLink
+                </a>
+
+                <!-- Navigation Links -->
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#" id="nav-customer" onclick="toggleDashboard('customer')" class="text-gray-600 hover:text-aqua-primary transition duration-150 py-5">Order Water</a>
+                    <a href="#" id="nav-vendor" onclick="toggleDashboard('vendor')" class="text-gray-600 hover:text-aqua-primary transition duration-150 py-5">For Stations</a>
+                    <a href="#" id="nav-admin" onclick="toggleDashboard('admin')" class="text-gray-600 hover:text-aqua-primary transition duration-150 py-5">Admin Portal</a>
+                </nav>
+
+                <!-- Auth/User Menu -->
+                <div class="flex items-center space-x-3">
+                    <button id="login-button" onclick="showAuthModal()" class="px-4 py-2 bg-aqua-primary text-white text-sm font-medium rounded-full hover:bg-blue-700 shadow-md transition duration-150">
+                        Login / Sign Up
+                    </button>
+                    <!-- User Menu (Hidden by default) -->
+                    <div id="user-menu" class="hidden relative">
+                        <button onclick="toggleDashboard('customer')" class="flex items-center space-x-2 p-2 bg-aqua-light rounded-full hover:bg-aqua-accent hover:text-white transition">
+                            <span class="font-medium text-sm">My Account</span>
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <!-- HERO SECTION (Visible on initial load) -->
+        <section id="hero-section" class="pt-16 pb-24 bg-gradient-to-br from-aqua-light to-white rounded-xl shadow-xl">
+            <div class="md:grid md:grid-cols-2 md:gap-12 items-center">
+                <!-- Text Content -->
+                <div class="text-center md:text-left">
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-aqua-primary leading-tight">
+                        <span class="block">Water, Delivered.</span>
+                        <span class="text-aqua-accent">Reliably & Fast.</span>
+                    </h1>
+                    <p class="mt-4 text-lg text-gray-600 max-w-xl mx-auto md:mx-0">
+                        Connect with the nearest **AquaLink** certified water stations. Order your purified, alkaline, or mineral water in minutes.
+                    </p>
+
+                    <!-- Location Search & CTA -->
+                    <div class="mt-8 flex flex-col sm:flex-row gap-4 max-w-xl mx-auto md:mx-0">
+                        <div class="relative w-full">
+                            <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.243-4.243m10.606-10.606l-4.243 4.243m0 0l-4.243 4.243m8.486 0L12 12l-4.243 4.243m8.486-8.486a4.5 4.5 0 11-6.364 0 4.5 4.5 0 016.364 0z"></path></svg>
+                            <input type="text" placeholder="Enter Delivery Address (e.g., Block 10, Quezon City)" class="pl-10 pr-4 py-3 border border-gray-300 rounded-xl w-full shadow-lg focus:ring-2 focus:ring-aqua-accent focus:border-aqua-accent transition" />
+                        </div>
+                        <button onclick="showAuthModal()" class="px-6 py-3 bg-aqua-accent text-white font-semibold rounded-xl hover:bg-sky-600 transition shadow-lg whitespace-nowrap">
+                            <span class="hidden sm:inline">Check Stations</span>
+                            <span class="sm:hidden">Order Now</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Image Placeholder (Stylized Water Bottles/Map) -->
+                <div class="mt-12 md:mt-0 relative flex justify-center">
+                    <div class="w-full max-w-md h-72 bg-gray-100 rounded-2xl shadow-2xl relative overflow-hidden">
+                        <!-- Mock Map/Visual -->
+                        <div class="p-6">
+                            <div class="h-48 bg-blue-200 rounded-lg border-4 border-white relative shadow-inner">
+                                <span class="absolute top-10 left-16 text-xl animate-pulse">📍</span>
+                                <span class="absolute top-20 right-20 text-xl">💧</span>
+                                <span class="absolute bottom-5 left-5 text-xl">💧</span>
+                                <span class="absolute bottom-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-aqua-primary font-bold">Real-time Map</span>
+                            </div>
+                        </div>
+                        <!-- Water bottle graphic (simplified) -->
+                        <div class="absolute -bottom-12 -right-12 w-32 h-32 bg-aqua-accent opacity-30 rounded-full blur-xl"></div>
+                        <div class="absolute top-0 left-0 w-16 h-16 bg-aqua-accent opacity-30 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- DASHBOARD VIEW (Hidden by default, shown upon "Login" or clicking a role link) -->
+        <section id="dashboard-view" class="hidden py-10">
+            <h2 id="dashboard-title" class="text-3xl font-bold text-aqua-primary mb-8"></h2>
+            <div id="dashboard-content">
+                <!-- Content injected by JavaScript based on role -->
+            </div>
+            <div class="mt-8 text-center">
+                <button onclick="toggleDashboard('home')" class="text-aqua-accent hover:underline">← Back to Main Page</button>
+            </div>
+        </section>
+
+
+        <!-- MAIN LANDING CONTENT (Hidden when a dashboard is active) -->
+        <div id="main-content">
+
+            <!-- FEATURES SECTION -->
+            <section class="py-16">
+                <h2 class="text-3xl font-bold text-center text-aqua-primary mb-12">Why Choose AquaLink?</h2>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 1: Seamless Ordering -->
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-aqua-accent">
+                        <svg class="w-10 h-10 text-aqua-accent mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.20A9.954 9.954 0 0012 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10a9.954 9.954 0 00-4.382-7.804z"></path></svg>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">Instant Comparison & Selection</h3>
+                        <p class="text-gray-600">See all nearby water stations, compare prices, check ratings, and filter by water type (purified, alkaline, mineral) on an **interactive map**.</p>
+                    </div>
+
+                    <!-- Feature 2: Real-time Tracking -->
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-aqua-accent">
+                        <svg class="w-10 h-10 text-aqua-accent mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">Transparent Delivery Tracking</h3>
+                        <p class="text-gray-600">Know exactly where your delivery is from the moment it's confirmed until it reaches your doorstep. Get notified for status changes and estimated time of arrival (ETA).</p>
+                    </div>
+
+                    <!-- Feature 3: Flexible Payments -->
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition duration-300 border-t-4 border-aqua-accent">
+                        <svg class="w-10 h-10 text-aqua-accent mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        <h3 class="text-xl font-semibold text-gray-800 mb-3">Multiple Secure Payment Options</h3>
+                        <p class="text-gray-600">Pay securely using all major options: **GCash, PayMaya, Credit/Debit Cards, or Cash on Delivery (COD)**. Your data is always protected.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VENDOR CTA SECTION -->
+            <section class="py-16 bg-aqua-primary rounded-xl my-16 shadow-2xl">
+                <div class="text-center max-w-4xl mx-auto p-6">
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4">Are You a Water Refilling Station Owner?</h2>
+                    <p class="text-lg text-gray-200 mb-8">Join AquaLink to gain digital visibility, streamline your order management, track deliveries efficiently, and access demand analytics.</p>
+                    <button onclick="toggleDashboard('vendor')" class="px-8 py-3 bg-aqua-accent text-aqua-primary font-bold rounded-full text-lg hover:bg-white hover:text-aqua-primary transition duration-300 shadow-xl">
+                        Explore Vendor Dashboard →
+                    </button>
+                </div>
+            </section>
+
+            <!-- TRUST & REVIEWS SECTION -->
+            <section class="py-16">
+                <h2 class="text-3xl font-bold text-center text-aqua-primary mb-12">Building Trust, One Gallon at a Time</h2>
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <p class="text-5xl font-bold text-aqua-accent">4.8</p>
+                        <p class="text-lg text-gray-600 mt-2">Average Customer Rating</p>
+                        <div class="text-yellow-500 text-xl mt-1">⭐⭐⭐⭐⭐</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <p class="text-5xl font-bold text-aqua-accent">200+</p>
+                        <p class="text-lg text-gray-600 mt-2">Certified Water Stations</p>
+                        <p class="text-sm text-gray-400 mt-1">Vetted for Quality</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-lg">
+                        <p class="text-5xl font-bold text-aqua-accent">15 min</p>
+                        <p class="text-lg text-gray-600 mt-2">Average Delivery Time</p>
+                        <p class="text-sm text-gray-400 mt-1">Driven by Efficiency</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div>
+                    <h4 class="font-bold text-aqua-accent mb-4">AquaLink</h4>
+                    <ul class="space-y-2 text-sm text-gray-300">
+                        <li><a href="#" class="hover:text-white transition">About Us</a></li>
+                        <li><a href="#" class="hover:text-white transition">Careers</a></li>
+                        <li><a href="#" class="hover:text-white transition">Security & Privacy</a></li>
+                        <li><a href="#" class="hover:text-white transition">Support Center</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-aqua-accent mb-4">For Customers</h4>
+                    <ul class="space-y-2 text-sm text-gray-300">
+                        <li><a href="#" onclick="showAuthModal()" class="hover:text-white transition">Start Ordering</a></li>
+                        <li><a href="#" class="hover:text-white transition">Real-Time Tracking</a></li>
+                        <li><a href="#" class="hover:text-white transition">Promotions</a></li>
+                        <li><a href="#" class="hover:text-white transition">Refer a Friend</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-aqua-accent mb-4">For Stations</h4>
+                    <ul class="space-y-2 text-sm text-gray-300">
+                        <li><a href="#" onclick="toggleDashboard('vendor')" class="hover:text-white transition">Vendor Sign Up</a></li>
+                        <li><a href="#" onclick="toggleDashboard('vendor')" class="hover:text-white transition">Dashboard Features</a></li>
+                        <li><a href="#" class="hover:text-white transition">Pricing & Commissions</a></li>
+                        <li><a href="#" class="hover:text-white transition">Partner FAQs</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-aqua-accent mb-4">Connect</h4>
+                    <p class="text-sm text-gray-300">Email: support@aqualink.ph</p>
+                    <p class="text-sm text-gray-300 mt-1">Phone: +63 917 123 4567</p>
+                    <div class="flex space-x-4 mt-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition">FB</a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">IG</a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">LI</a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-12 pt-8 text-center text-sm text-gray-500">
+                &copy; 2025 AquaLink, Inc. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- AUTH/LOGIN MODAL (Hidden by default) -->
+    <div id="auth-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-[100] hidden">
+        <div class="bg-white p-8 w-full max-w-md mx-4 rounded-2xl shadow-2xl relative">
+            <!-- Close Button -->
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <h2 id="auth-title" class="text-3xl font-bold text-aqua-primary mb-6 text-center">Welcome Back to AquaLink</h2>
+
+            <!-- Toggle between Login and Signup -->
+            <div class="flex bg-gray-100 rounded-xl p-1 mb-6">
+                <button id="toggle-login" onclick="toggleAuthForm(true)" class="flex-1 py-2 text-sm font-medium rounded-xl transition bg-gray-200">Log In</button>
+                <button id="toggle-signup" onclick="toggleAuthForm(false)" class="flex-1 py-2 text-sm font-medium rounded-xl transition">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input type="email" id="login-email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-aqua-accent focus:border-aqua-accent" placeholder="you@example.com" required>
+                </div>
+                <div>
+                    <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="login-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-aqua-accent focus:border-aqua-accent" placeholder="********" required>
+                </div>
+                <div>
+                    <label for="login-role" class="block text-sm font-medium text-gray-700 mb-1">I am a...</label>
+                    <select id="login-role" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-aqua-accent focus:border-aqua-accent">
+                        <option value="customer">Customer (Household/Business)</option>
+                        <option value="vendor">Water Station Owner</option>
+                        <option value="admin">Platform Admin</option>
+                    </select>
+                </div>
+                <button type="button" onclick="handleLogin()" class="w-full py-3 bg-aqua-primary text-white font-semibold rounded-xl hover:bg-blue-700 transition shadow-md">
+                    Log In to AquaLink
+                </button>
+            </form>
+
+            <!-- Signup Form (Hidden by default) -->
+            <form id="signup-form" class="space-y-4 hidden">
+                <div>
+                    <label for="signup-name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="signup-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-aqua-accent focus:border-aqua-accent" required>
+                </div>
+                <div>
+                    <label for="signup-email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input type="email" id="signup-email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-aqua-accent focus:border-aqua-accent" required>
+                </div>
+                <div>
+                    <label for="signup-password" class="block text-sm font-medium text-gray-700 mb-1">Create Password</label>
+                    <input type="password" id="signup-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-aqua-accent focus:border-aqua-accent" required>
+                </div>
+                <button type="button" onclick="handleLogin()" class="w-full py-3 bg-aqua-accent text-white font-semibold rounded-xl hover:bg-sky-600 transition shadow-md">
+                    Create Account
+                </button>
+            </form>
+
+            <p class="mt-4 text-center text-xs text-gray-500">By proceeding, you agree to the AquaLink <a href="#" class="text-aqua-accent hover:underline">Terms of Service</a>.</p>
+        </div>
+    </div>
+
+    <script>
+        // Initialize the view when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            // Ensure the main content is visible on load
+            document.getElementById('main-content').classList.remove('hidden');
+            // Ensure the login form is the default view in the modal
+            toggleAuthForm(true);
+        });
+
+        // Add a function to reset to the main homepage view
+        function toggleDashboard(role) {
+            if (role === 'home') {
+                document.getElementById('main-content').classList.remove('hidden');
+                document.getElementById('hero-section').classList.remove('hidden');
+                document.getElementById('dashboard-view').classList.add('hidden');
+                document.querySelectorAll('nav a').forEach(link => link.classList.remove('font-bold', 'text-aqua-accent', 'border-b-2', 'border-aqua-accent'));
+            } else if (isAuthenticated) {
+                // Only show specific dashboards if authenticated
+                toggleDashboardContent(role);
+            } else {
+                // If not authenticated, prompt for login first
+                showAuthModal();
+            }
+        }
+
+        // Renamed function to avoid confusion with the public function
+        function toggleDashboardContent(role) {
+            const mainContent = document.getElementById('main-content');
+            const dashboard = document.getElementById('dashboard-view');
+            const dashboardTitle = document.getElementById('dashboard-title');
+            const dashboardContent = document.getElementById('dashboard-content');
+            const navLinks = document.querySelectorAll('nav a');
+            const heroSection = document.getElementById('hero-section');
+
+            // Hide main sections
+            heroSection.classList.add('hidden');
+            mainContent.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+
+            // Clear active state and set new active state
+            navLinks.forEach(link => link.classList.remove('font-bold', 'text-aqua-accent', 'border-b-2', 'border-aqua-accent'));
+            const navElement = document.getElementById(`nav-${role}`);
+            if (navElement) {
+                navElement.classList.add('font-bold', 'text-aqua-accent', 'border-b-2', 'border-aqua-accent');
+            }
+
+            // Update dashboard content based on role (content structure defined above)
+            switch (role) {
+                case 'customer':
+                    dashboardTitle.textContent = 'Customer Dashboard: Active Orders';
+                    // ... customer content injection ...
+                    break;
+                case 'vendor':
+                    dashboardTitle.textContent = 'Vendor Dashboard: Manage & Analyze';
+                    // ... vendor content injection ...
+                    break;
+                case 'admin':
+                    dashboardTitle.textContent = 'Admin Console: System Oversight';
+                    // ... admin content injection ...
+                    break;
+            }
+            // Execute the original content injection logic
+            window.toggleDashboard(role);
+        }
+    </script>
+</body>
+</html>
